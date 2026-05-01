@@ -22,3 +22,14 @@ jobs:
 
     - name: Run tests
       run: make test
+
+    - name: Check code formatting
+      run: |
+        find src/ -name '*.c' -o -name '*.h' | xargs clang-format --dry-run -Werror
+
+    - name: Generate compile_commands.json
+      run: bear -- make
+
+    - name: Static analysis
+      run: |
+        find src/ -name '*.c' | xargs clang-tidy --quiet
