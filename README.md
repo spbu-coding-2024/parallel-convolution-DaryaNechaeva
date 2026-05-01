@@ -14,7 +14,7 @@ make bench            # run benchmarks → results/bench.csv
 ## Usage
 
 ```bash
-./conv <input> <output> --filter <name> [--strategy <name>] [--repeat=N]
+./conv <input> <output> --filter <name> [--strategy <name>]
 ```
 
 **Filters**: identity, blur, gaussian, sharpen, edges, emboss
@@ -33,7 +33,3 @@ make bench            # run benchmarks → results/bench.csv
 ## Performance
 
 See [BENCHMARK.md](benchmarks/README.md) for full analysis.
-
-```
-
-```
