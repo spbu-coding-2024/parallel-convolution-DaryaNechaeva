@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -O2 -D_POSIX_C_SOURCE=199309L \
--Iinclude -Ithird_party/stb
-LDFLAGS = -lm
+-Iinclude -Ithird_party/stb -fopenmp
+LDFLAGS = -lm -fopenmp
 TARGET = conv
 VPATH = src src/lib
 SRCS = main.c conv.c cli.c filters.c

@@ -117,8 +117,8 @@ int main(int argc, char *argv[]) {
 		stbi_image_free(src_pixels);
 		return 1;
 	}
-	printf("Done input: %s, output: %s, filter: %s (size: %zu)\n", cfg.input_path, cfg.output_path,
-		   cfg.filter_name, filter.size);
+	printf("Done input: %s, output: %s, filter: %s (size: %zu), strategy=%s\n", cfg.input_path,
+		   cfg.output_path, cfg.filter_name, filter.size, strategy_name(cfg.strategy));
 
 	free(dst_pixels);
 	stbi_image_free(src_pixels);
