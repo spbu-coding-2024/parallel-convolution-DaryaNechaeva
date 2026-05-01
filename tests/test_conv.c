@@ -211,12 +211,70 @@ static void test_property_various_sizes(void **state) {
 	}
 }
 
+static void test_parallel_vs_sequential(void **state) {
+	(void)state;
+	srand((unsigned)time(NULL));
+	size_t idx = rand() % filter_count;
+	struct Filter f = filter_list[idx].create();
+
+	size_t w = 100 + (rand() % 300);
+	size_t h = 80 + (rand() % 300);
+	Image *src = rand_img(w, h, 3, (unsigned)time(NULL));
+	Image *ref = make_img(w, h, 3, 0);
+
+	convolve_sequential(src, ref, &f);
+
+	ParallelStrategy strategies[] = {STRATEGY_PER_PIXEL, STRATEGY_BY_ROWS, STRATEGY_BY_COLS,
+									 STRATEGY_TILES};
+
+	for (int i = 0; i < 4; i++) {
+		Image *dst = make_img(w, h, 3, 0);
+		convolve_parallel(src, dst, &f, strategies[i]);
+		assert_true(img_equal(ref, dst));
+		free_img(dst);
+	}
+
+	free_img(src);
+	free_img(ref);
+}
+
+static void test_parallel_all_filters_deterministic(void **state) {
+	(void)state;
+	ParallelStrategy strategies[] = {STRATEGY_PER_PIXEL, STRATEGY_BY_ROWS, STRATEGY_BY_COLS,
+									 STRATEGY_TILES};
+
+	for (size_t fi = 0; fi < filter_count; fi++) {
+		struct Filter f = filter_list[fi].create();
+		Image *src = rand_img(64, 48, 3, (unsigned)(fi * 31 + 17));
+		Image *ref = make_img(64, 48, 3, 0);
+		convolve_sequential(src, ref, &f);
+
+		for (int si = 0; si < 4; si++) {
+			Image *dst = make_img(64, 48, 3, 0);
+			convolve_parallel(src, dst, &f, strategies[si]);
+			if (!img_equal(ref, dst)) {
+				fprintf(stderr, "FAIL: filter '%s', strategy %d\n", filter_list[fi].name,
+						strategies[si]);
+			}
+			assert_true(img_equal(ref, dst));
+			free_img(dst);
+		}
+		free_img(src);
+		free_img(ref);
+	}
+}
+
 int main(void) {
 	const struct CMUnitTest tests[] = {
-		cmocka_unit_test(test_tiny_manual_calc),	   cmocka_unit_test(test_property_identity),
-		cmocka_unit_test(test_property_zero_factor),   cmocka_unit_test(test_property_composition),
-		cmocka_unit_test(test_property_shift_inverse), cmocka_unit_test(test_property_zero_padding),
+		cmocka_unit_test(test_tiny_manual_calc),
+		cmocka_unit_test(test_property_identity),
+		cmocka_unit_test(test_property_zero_factor),
+		cmocka_unit_test(test_property_composition),
+		cmocka_unit_test(test_property_shift_inverse),
+		cmocka_unit_test(test_property_zero_padding),
 		cmocka_unit_test(test_property_various_sizes),
+		cmocka_unit_test(test_parallel_vs_sequential),
+		cmocka_unit_test(test_parallel_all_filters_deterministic),
 	};
 	return cmocka_run_group_tests(tests, NULL, NULL);
 }

@@ -24,7 +24,7 @@ test: $(TEST_BIN)
 	./$(TEST_BIN)
 
 $(TEST_BIN): $(LIB_OBJS) $(TEST_SRC)
-	$(CC) -std=c11 -Wall -Wextra -O0 -g -Iinclude -Ithird_party/stb \
+	$(CC) -std=c11 -Wall -Wextra -O0 -g -Iinclude -Ithird_party/stb -fopenmp \
 	      $^ -o $@ -lm -lcmocka
 
 clean:
