@@ -10,7 +10,9 @@
 
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define MAX_EXT_LEN 16
 #define DEFAULT_JPEG_QUALITY 95
@@ -43,6 +45,17 @@ static int write_image(const char *path, int w, int h, int channels, const uint8
 }
 
 int main(int argc, char *argv[]) {
+	int repeat = 1;
+	for (int i = 1; i < argc; ++i) {
+		if (strncmp(argv[i], "--repeat=", 9) == 0) {
+			repeat = atoi(argv[i] + 9);
+			if (repeat < 1) repeat = 1;
+			for (int j = i; j < argc - 1; ++j) argv[j] = argv[j + 1];
+			argc--;
+			i--;
+		}
+	}
+
 	CliConfig cfg;
 	if (cli_parse(argc, argv, &cfg) != 1) {
 		return 1;
@@ -84,7 +97,15 @@ int main(int argc, char *argv[]) {
 	Image dst = {
 		.pixels = dst_pixels, .width = (size_t)w, .height = (size_t)h, .channels = src.channels};
 
-	convolve_sequential(&src, &dst, &filter);
+	struct timespec t0, t1;
+	clock_gettime(CLOCK_MONOTONIC, &t0);
+	for (int r = 0; r < repeat; r++) {
+		convolve_sequential(&src, &dst, &filter);
+	}
+	clock_gettime(CLOCK_MONOTONIC, &t1);
+	double elapsed_ms =
+		((t1.tv_sec - t0.tv_sec) * 1000.0 + (t1.tv_nsec - t0.tv_nsec) / 1e6) / repeat;
+	printf("TIME_MS: %.3f\n", elapsed_ms);
 
 	if (write_image(cfg.output_path, w, h, dst.channels, dst.pixels) == 0) {
 		fprintf(stderr, "Error: failed to save image to '%s'\n", cfg.output_path);
