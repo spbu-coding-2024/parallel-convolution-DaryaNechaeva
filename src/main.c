@@ -44,6 +44,21 @@ static int write_image(const char *path, int w, int h, int channels, const uint8
 	return result;
 }
 
+static const char *strategy_name(ParallelStrategy s) {
+	switch (s) {
+	case STRATEGY_BY_ROWS:
+		return "rows";
+	case STRATEGY_BY_COLS:
+		return "cols";
+	case STRATEGY_PER_PIXEL:
+		return "pixels";
+	case STRATEGY_TILES:
+		return "tiles";
+	default:
+		return "sequential";
+	}
+}
+
 int main(int argc, char *argv[]) {
 	int repeat = 1;
 	for (int i = 1; i < argc; ++i) {
@@ -99,9 +114,7 @@ int main(int argc, char *argv[]) {
 
 	struct timespec t0, t1;
 	clock_gettime(CLOCK_MONOTONIC, &t0);
-	for (int r = 0; r < repeat; r++) {
-		convolve_sequential(&src, &dst, &filter);
-	}
+	for (int r = 0; r < repeat; r++) convolve_parallel(&src, &dst, &filter, cfg.strategy);
 	clock_gettime(CLOCK_MONOTONIC, &t1);
 	double elapsed_ms =
 		((t1.tv_sec - t0.tv_sec) * 1000.0 + (t1.tv_nsec - t0.tv_nsec) / 1e6) / repeat;
