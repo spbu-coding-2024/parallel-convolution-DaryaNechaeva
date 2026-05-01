@@ -4,7 +4,7 @@
 #include <string.h>
 
 void cli_print_help(const char *prog) {
-	printf("Usage: %s <input> <output> --filter <name> [--strategy <name>] [--repeat=N]\n"
+	printf("Usage: %s <input> <output> --filter <name> [--strategy <name>]\n"
 		   "Arguments:\n"
 		   "  input    Input image (BMP/PNG/JPG)\n"
 		   "  output   Output image (BMP/PNG/JPG)\n"
@@ -17,7 +17,6 @@ void cli_print_help(const char *prog) {
 		   "                       cols        — one column per task\n"
 		   "                       pixels      — one pixel per task\n"
 		   "                       tiles       — 128×32 tiles\n"
-		   "  --repeat=N         Repeat convolution N times and report average time\n"
 		   "  -h, --help        Show this help\n"
 		   "Example:\n"
 		   "  %s photo.bmp out.bmp --filter edges5 --strategy rows\n",
@@ -37,7 +36,6 @@ int cli_parse(int argc, char *argv[], CliConfig *cfg) {
 	cfg->output_path = NULL;
 	cfg->filter_name = NULL;
 	cfg->strategy = STRATEGY_SEQUENTIAL;
-	cfg->repeat = 1;
 	int pos = 0;
 
 	for (int i = 1; i < argc; ++i) {
@@ -59,16 +57,6 @@ int cli_parse(int argc, char *argv[], CliConfig *cfg) {
 				cfg->strategy = parse_strategy(argv[i]);
 			else {
 				fprintf(stderr, "Error: --strategy requires a value\n");
-				return 0;
-			}
-			continue;
-		}
-		if (strcmp(argv[i], "--repeat") == 0) {
-			if (++i < argc) {
-				cfg->repeat = atoi(argv[i]);
-				if (cfg->repeat < 1) cfg->repeat = 1;
-			} else {
-				fprintf(stderr, "Error: --repeat requires a value\n");
 				return 0;
 			}
 			continue;

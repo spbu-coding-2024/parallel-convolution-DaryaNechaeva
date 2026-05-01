@@ -6,7 +6,6 @@ typedef struct {
 	const char *output_path;
 	const char *filter_name;
 	ParallelStrategy strategy;
-	int repeat;
 } CliConfig;
 
 int cli_parse(int argc, char *argv[], CliConfig *cfg);

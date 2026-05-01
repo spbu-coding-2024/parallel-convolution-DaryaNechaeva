@@ -12,7 +12,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #define MAX_EXT_LEN 16
 #define DEFAULT_JPEG_QUALITY 95
@@ -101,15 +100,7 @@ int main(int argc, char *argv[]) {
 	Image dst = {
 		.pixels = dst_pixels, .width = (size_t)w, .height = (size_t)h, .channels = src.channels};
 
-	struct timespec t0, t1;
-	clock_gettime(CLOCK_MONOTONIC, &t0);
-	for (int r = 0; r < cfg.repeat; r++) {
-		convolve_parallel(&src, &dst, &filter, cfg.strategy);
-	}
-	clock_gettime(CLOCK_MONOTONIC, &t1);
-	double elapsed_ms =
-		((t1.tv_sec - t0.tv_sec) * 1000.0 + (t1.tv_nsec - t0.tv_nsec) / 1e6) / cfg.repeat;
-	printf("TIME_MS: %.3f\n", elapsed_ms);
+	convolve_parallel(&src, &dst, &filter, cfg.strategy);
 
 	if (write_image(cfg.output_path, w, h, dst.channels, dst.pixels) == 0) {
 		fprintf(stderr, "Error: failed to save image to '%s'\n", cfg.output_path);
