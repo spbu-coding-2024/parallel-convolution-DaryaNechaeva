@@ -60,17 +60,6 @@ static const char *strategy_name(ParallelStrategy s) {
 }
 
 int main(int argc, char *argv[]) {
-	int repeat = 1;
-	for (int i = 1; i < argc; ++i) {
-		if (strncmp(argv[i], "--repeat=", 9) == 0) {
-			repeat = atoi(argv[i] + 9);
-			if (repeat < 1) repeat = 1;
-			for (int j = i; j < argc - 1; ++j) argv[j] = argv[j + 1];
-			argc--;
-			i--;
-		}
-	}
-
 	CliConfig cfg;
 	if (cli_parse(argc, argv, &cfg) != 1) {
 		return 1;
@@ -114,10 +103,12 @@ int main(int argc, char *argv[]) {
 
 	struct timespec t0, t1;
 	clock_gettime(CLOCK_MONOTONIC, &t0);
-	for (int r = 0; r < repeat; r++) convolve_parallel(&src, &dst, &filter, cfg.strategy);
+	for (int r = 0; r < cfg.repeat; r++) {
+		convolve_parallel(&src, &dst, &filter, cfg.strategy);
+	}
 	clock_gettime(CLOCK_MONOTONIC, &t1);
 	double elapsed_ms =
-		((t1.tv_sec - t0.tv_sec) * 1000.0 + (t1.tv_nsec - t0.tv_nsec) / 1e6) / repeat;
+		((t1.tv_sec - t0.tv_sec) * 1000.0 + (t1.tv_nsec - t0.tv_nsec) / 1e6) / cfg.repeat;
 	printf("TIME_MS: %.3f\n", elapsed_ms);
 
 	if (write_image(cfg.output_path, w, h, dst.channels, dst.pixels) == 0) {

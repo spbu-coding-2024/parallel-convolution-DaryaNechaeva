@@ -37,6 +37,7 @@ int cli_parse(int argc, char *argv[], CliConfig *cfg) {
 	cfg->output_path = NULL;
 	cfg->filter_name = NULL;
 	cfg->strategy = STRATEGY_SEQUENTIAL;
+	cfg->repeat = 1;
 	int pos = 0;
 
 	for (int i = 1; i < argc; ++i) {
@@ -58,6 +59,16 @@ int cli_parse(int argc, char *argv[], CliConfig *cfg) {
 				cfg->strategy = parse_strategy(argv[i]);
 			else {
 				fprintf(stderr, "Error: --strategy requires a value\n");
+				return 0;
+			}
+			continue;
+		}
+		if (strcmp(argv[i], "--repeat") == 0) {
+			if (++i < argc) {
+				cfg->repeat = atoi(argv[i]);
+				if (cfg->repeat < 1) cfg->repeat = 1;
+			} else {
+				fprintf(stderr, "Error: --repeat requires a value\n");
 				return 0;
 			}
 			continue;
