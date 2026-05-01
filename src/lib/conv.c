@@ -50,6 +50,8 @@ static inline int wrap(int v, int size) {
 	return r < 0 ? r + size : r;
 }
 
+static inline size_t min_sz(size_t a, size_t b) { return a < b ? a : b; }
+
 static void compute_pixel(const Image *input, Image *output, size_t x, size_t y,
 						  const struct Filter *filter, int radius) {
 	const int ch = input->channels;
@@ -70,5 +72,71 @@ static void compute_pixel(const Image *input, Image *output, size_t x, size_t y,
 		if (val < PIXEL_MIN) val = PIXEL_MIN;
 		if (val > PIXEL_MAX) val = PIXEL_MAX;
 		output->pixels[y * stride + x * (size_t)ch + (size_t)c] = (uint8_t)(val + ROUNDING_OFFSET);
+	}
+}
+
+static void parallel_by_rows(const Image *input, Image *output, const struct Filter *filter,
+							 int radius) {
+#pragma omp parallel for schedule(static)
+	for (size_t y = 0; y < input->height; ++y)
+		for (size_t x = 0; x < input->width; ++x)
+			compute_pixel(input, output, x, y, filter, radius);
+}
+
+static void parallel_by_cols(const Image *input, Image *output, const struct Filter *filter,
+							 int radius) {
+#pragma omp parallel for schedule(static)
+	for (size_t x = 0; x < input->width; ++x)
+		for (size_t y = 0; y < input->height; ++y)
+			compute_pixel(input, output, x, y, filter, radius);
+}
+
+static void parallel_per_pixel(const Image *input, Image *output, const struct Filter *filter,
+							   int radius) {
+	const size_t total = input->width * input->height;
+#pragma omp parallel for schedule(static)
+	for (size_t idx = 0; idx < total; ++idx)
+		compute_pixel(input, output, idx % input->width, idx / input->width, filter, radius);
+}
+
+static void parallel_tiles(const Image *input, Image *output, const struct Filter *filter,
+						   int radius) {
+	const size_t W = input->width;
+	const size_t H = input->height;
+	const size_t ntiles_x = (W + TILE_WIDTH - 1) / TILE_WIDTH;
+	const size_t ntiles_y = (H + TILE_HEIGHT - 1) / TILE_HEIGHT;
+	const size_t ntiles = ntiles_x * ntiles_y;
+
+#pragma omp parallel for schedule(static)
+	for (size_t t = 0; t < ntiles; ++t) {
+		size_t tx = t % ntiles_x;
+		size_t ty = t / ntiles_x;
+		size_t x0 = tx * TILE_WIDTH, x1 = min_sz(x0 + TILE_WIDTH, W);
+		size_t y0 = ty * TILE_HEIGHT, y1 = min_sz(y0 + TILE_HEIGHT, H);
+		for (size_t y = y0; y < y1; ++y)
+			for (size_t x = x0; x < x1; ++x) compute_pixel(input, output, x, y, filter, radius);
+	}
+}
+
+void convolve_parallel(const Image *input, Image *output, const struct Filter *filter,
+					   ParallelStrategy strategy) {
+	const int radius = (int)(filter->size / 2);
+	switch (strategy) {
+	case STRATEGY_BY_ROWS:
+		parallel_by_rows(input, output, filter, radius);
+		break;
+	case STRATEGY_BY_COLS:
+		parallel_by_cols(input, output, filter, radius);
+		break;
+	case STRATEGY_PER_PIXEL:
+		parallel_per_pixel(input, output, filter, radius);
+		break;
+	case STRATEGY_TILES:
+		parallel_tiles(input, output, filter, radius);
+		break;
+	case STRATEGY_SEQUENTIAL:
+	default:
+		convolve_sequential(input, output, filter);
+		break;
 	}
 }
