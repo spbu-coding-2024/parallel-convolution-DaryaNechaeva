@@ -11,4 +11,15 @@ typedef struct {
 	int channels;
 } Image;
 
+typedef enum {
+	STRATEGY_SEQUENTIAL,
+	STRATEGY_BY_ROWS,
+	STRATEGY_BY_COLS,
+	STRATEGY_PER_PIXEL,
+	STRATEGY_TILES,
+} ParallelStrategy;
+
 void convolve_sequential(const Image *input, Image *output, const struct Filter *filter);
+
+void convolve_parallel(const Image *input, Image *output, const struct Filter *filter,
+					   ParallelStrategy strategy);
