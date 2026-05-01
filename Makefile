@@ -1,5 +1,6 @@
 CC = gcc
-CFLAGS = -std=c11 -Wall -Wextra -O2 -Iinclude -Ithird_party/stb
+CFLAGS = -std=c11 -Wall -Wextra -O2 -D_POSIX_C_SOURCE=199309L \
+-Iinclude -Ithird_party/stb
 LDFLAGS = -lm
 TARGET = conv
 VPATH = src src/lib
