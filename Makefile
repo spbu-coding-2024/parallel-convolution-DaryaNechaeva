@@ -21,7 +21,6 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
-# ── бенчмарк: все объекты с -O3 -march=native ──────────────────────────────
 bench_conv.o: src/lib/conv.c
 	$(CC) $(CFLAGS_FAST) -c $< -o $@
 
@@ -42,7 +41,6 @@ bench: $(BENCH_BIN)
 	./$(BENCH_BIN) > results/bench.csv
 	@echo "Done → results/bench.csv"
 
-# ── остальное ───────────────────────────────────────────────────────────────
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
