@@ -1,39 +1,39 @@
-# Image Convolution — Task 1: Sequential
+# Image Convolution
 
-Simple CLI tool for applying convolution filters images.
+Simple CLI tool for applying convolution filters to images.
+Supports sequential and parallel execution via OpenMP.
 
 ## Build & Run
 
 ```bash
-make                    # build
-./conv in.bmp out.bmp --filter sharpen   # apply filter
-make test               # run tests
+make                  # build
+make test             # run tests
+make bench            # run benchmarks → results/bench.csv
 ```
 
 ## Usage
 
 ```bash
-./conv <input> <output> --filter <name> [--repeat=N]
+./conv <input> <output> --filter <name> [--strategy <name>] [--repeat=N]
 ```
 
 **Filters**: identity, blur, gaussian, sharpen, edges, emboss
+(add suffix 5/7/9 for larger kernels, e.g. `gaussian9`)
+
+**Strategies**: sequential, rows, cols, pixels, tiles
 
 **Formats**: BMP, PNG, JPEG
 
 ## Example
 
 ```bash
-./conv photo.jpg result.png --filter edges
+./conv photo.jpg result.png --filter gaussian7 --strategy rows
 ```
 
-## Performance (sequential, white_cat.jpeg, avg over ×100 runs)
+## Performance
 
-| Filter   | Kernel | Time (ms) |
-| -------- | ------ | --------- |
-| sharpen  | 3×3    | 30.7      |
-| sharpen5 | 5×5    | 75.9      |
-| sharpen7 | 7×7    | 144.6     |
-| sharpen9 | 9×9    | 235.6     |
+See [BENCHMARK.md](benchmarks/README.md) for full analysis.
 
-Runtime scales roughly as kernel area (k²): 3×3→9×9 gives ~7.7× slowdown vs theoretical 9×.
-Single runs show up to 30% variance; repeated runs stabilize within ~2%
+```
+
+```
