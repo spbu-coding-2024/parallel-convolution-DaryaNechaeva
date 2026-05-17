@@ -167,6 +167,7 @@ static void *dispatcher_thread(void *arg) {
 			reassign(d->workers, d->n_workers, ROLE_WRITER, ROLE_CONVOLVER);
 		}
 	}
+	return NULL;
 }
 
 void pipeline_run(char **input_paths, char **output_paths, size_t count,
