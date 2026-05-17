@@ -10,6 +10,7 @@
 
 #define QUEUE_RAW_CAP 8
 #define QUEUE_CONV_CAP 8
+#define DISPATCHER_INTERVAL_MS 150
 
 typedef struct {
 	char *output_path;
@@ -55,5 +56,4 @@ typedef struct {
 } Dispatcher;
 
 void pipeline_run(char **input_paths, char **output_paths, size_t count,
-				  const struct Filter *filter, size_t n_workers, size_t dispatch_ms,
-				  ParallelStrategy strategy);
+				  const struct Filter *filter, ParallelStrategy strategy, size_t n_workers);
