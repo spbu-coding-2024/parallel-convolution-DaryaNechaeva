@@ -6,13 +6,13 @@ LDFLAGS = -lm -fopenmp
 TARGET = conv
 VPATH = src src/lib benchmarks
 
-SRCS = main.c conv.c cli.c filters.c
+SRCS = main.c conv.c cli.c filters.c imgio.c pipeline.c queue.c
 OBJS = $(SRCS:.c=.o)
 
 BENCH_DIR = benchmarks
 BENCH_BIN = conv_bench
 
-LIB_OBJS = conv.o cli.o filters.o
+LIB_OBJS = conv.o cli.o filters.o imgio.o pipeline.o queue.o
 TEST_SRC = tests/test_conv.c
 TEST_BIN = test_runner
 
