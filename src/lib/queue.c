@@ -62,3 +62,10 @@ void queue_stop(Queue *queue) {
 	pthread_cond_broadcast(&queue->not_full);
 	pthread_mutex_unlock(&queue->mutex);
 }
+
+size_t queue_size(Queue *queue) {
+	pthread_mutex_lock(&queue->mutex);
+	size_t count = queue->count;
+	pthread_mutex_unlock(&queue->mutex);
+	return count;
+}

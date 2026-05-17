@@ -26,3 +26,5 @@ void queue_push(Queue *queue, void *item);
 void *queue_pop(Queue *queue);
 
 void queue_stop(Queue *queue);
+
+size_t queue_size(Queue *queue);

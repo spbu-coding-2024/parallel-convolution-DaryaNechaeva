@@ -146,9 +146,9 @@ static void *dispatcher_thread(void *arg) {
 	while (d->running) {
 		msleep(interval_ms);
 
-		size_t conv_count = ps->conv_queue.count;
+		size_t conv_count = queue_size(&ps->conv_queue);
 		size_t conv_cap = ps->conv_queue.capacity;
-		size_t write_count = ps->write_queue.count;
+		size_t write_count = queue_size(&ps->write_queue);
 		size_t write_cap = ps->write_queue.capacity;
 
 		pthread_mutex_lock(&ps->read_mutex);
