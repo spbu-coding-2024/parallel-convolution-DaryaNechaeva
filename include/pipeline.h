@@ -5,6 +5,7 @@
 #include "queue.h"
 
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -44,7 +45,7 @@ typedef struct {
 	pthread_mutex_t role_mutex;
 	PipelineState *state;
 	pthread_t thread;
-	size_t running;
+	atomic_size_t running;
 } Worker;
 
 typedef struct {
@@ -52,7 +53,7 @@ typedef struct {
 	size_t n_workers;
 	PipelineState *state;
 	pthread_t thread;
-	size_t running;
+	atomic_size_t running;
 } Dispatcher;
 
 void pipeline_run(char **input_paths, char **output_paths, size_t count,

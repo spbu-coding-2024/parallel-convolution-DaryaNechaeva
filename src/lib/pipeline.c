@@ -30,6 +30,14 @@ static void do_read(PipelineState *ps) {
 	pthread_mutex_unlock(&ps->read_mutex);
 
 	PipelineItem *item = calloc(1, sizeof(*item));
+	if (!item) {
+		fprintf(stderr, "failed to allocate item for '%s'\n", ps->input_paths[idx]);
+		pthread_mutex_lock(&ps->write_mutex);
+		ps->files_written++;
+		pthread_mutex_unlock(&ps->write_mutex);
+		return;
+	}
+
 	if (!imgio_load(ps->input_paths[idx], &item->src)) {
 		fprintf(stderr, "failed to load '%s'\n", ps->input_paths[idx]);
 		free(item);
@@ -40,7 +48,19 @@ static void do_read(PipelineState *ps) {
 	}
 
 	item->output_path = ps->output_paths[idx];
-	item->dst.pixels = malloc(item->src.width * item->src.height * (size_t)item->src.channels);
+
+	size_t dst_bytes = item->src.width * item->src.height * (size_t)item->src.channels;
+	item->dst.pixels = malloc(dst_bytes);
+	if (!item->dst.pixels) {
+		fprintf(stderr, "failed to allocate dst buffer for '%s'\n", ps->input_paths[idx]);
+		imgio_free(&item->src);
+		free(item);
+		pthread_mutex_lock(&ps->write_mutex);
+		ps->files_written++;
+		pthread_mutex_unlock(&ps->write_mutex);
+		return;
+	}
+
 	item->dst.width = item->src.width;
 	item->dst.height = item->src.height;
 	item->dst.channels = item->src.channels;
@@ -87,7 +107,7 @@ static void *worker_thread(void *arg) {
 	Worker *w = arg;
 	PipelineState *ps = w->state;
 
-	while (w->running) {
+	while (atomic_load(&w->running)) {
 		apply_requested_role(w);
 
 		switch (w->role) {
@@ -116,24 +136,25 @@ static void *worker_thread(void *arg) {
 static size_t count_role(Worker *workers, size_t n, WorkerRole role) {
 	size_t c = 0;
 	for (size_t i = 0; i < n; i++) {
+		pthread_mutex_lock(&workers[i].role_mutex);
 		if (workers[i].role == role) {
 			c++;
 		}
+		pthread_mutex_unlock(&workers[i].role_mutex);
 	}
 	return c;
 }
 
 static int reassign(Worker *workers, size_t n, WorkerRole from, WorkerRole to) {
-	if (count_role(workers, n, from) <= 1) {
-		return 0;
-	}
+	if (count_role(workers, n, from) <= 1) return 0;
 	for (size_t i = 0; i < n; i++) {
+		pthread_mutex_lock(&workers[i].role_mutex);
 		if (workers[i].role == from) {
-			pthread_mutex_lock(&workers[i].role_mutex);
 			workers[i].requested_role = to;
 			pthread_mutex_unlock(&workers[i].role_mutex);
 			return 1;
 		}
+		pthread_mutex_unlock(&workers[i].role_mutex);
 	}
 	return 0;
 }
@@ -143,7 +164,7 @@ static void *dispatcher_thread(void *arg) {
 	PipelineState *ps = d->state;
 	const int interval_ms = 150;
 
-	while (d->running) {
+	while (atomic_load(&d->running)) {
 		msleep(interval_ms);
 
 		size_t conv_count = queue_size(&ps->conv_queue);
@@ -174,6 +195,12 @@ void pipeline_run(char **input_paths, char **output_paths, size_t count,
 				  const struct Filter *filter, ParallelStrategy strategy, size_t n_workers) {
 	if (count == 0 || n_workers <= 0) return;
 
+	if (n_workers < 3) {
+		fprintf(stderr, "Warning: n_workers=%zu is too small, replacement by 3 completed\n",
+				n_workers);
+		n_workers = 3;
+	}
+
 	PipelineState ps = {0};
 	ps.filter = filter;
 	ps.input_paths = input_paths;
@@ -187,6 +214,14 @@ void pipeline_run(char **input_paths, char **output_paths, size_t count,
 	pthread_mutex_init(&ps.write_mutex, NULL);
 
 	Worker *workers = calloc(n_workers, sizeof(Worker));
+	if (!workers) {
+		fprintf(stderr, "Error: failed to allocate workers\n");
+		queue_free(&ps.conv_queue);
+		queue_free(&ps.write_queue);
+		pthread_mutex_destroy(&ps.read_mutex);
+		pthread_mutex_destroy(&ps.write_mutex);
+		return;
+	}
 	for (size_t i = 0; i < n_workers; i++) {
 		workers[i].state = &ps;
 		workers[i].running = 1;
@@ -201,16 +236,18 @@ void pipeline_run(char **input_paths, char **output_paths, size_t count,
 			workers[i].role = ROLE_CONVOLVER;
 		}
 	}
-	if (n_workers == 1) {
-		workers[0].role = ROLE_READER;
-	}
-	if (n_workers == 2) {
-		workers[1].role = ROLE_WRITER;
-	}
 
-	Dispatcher disp = {.workers = workers, .n_workers = n_workers, .state = &ps, .running = 1};
-	pthread_create(&disp.thread, NULL, dispatcher_thread, &disp);
-
+	Dispatcher disp = {.workers = workers, .n_workers = n_workers, .state = &ps};
+	atomic_store(&disp.running, 1);
+	if (pthread_create(&disp.thread, NULL, dispatcher_thread, &disp) != 0) {
+		fprintf(stderr, "Error: failed to create dispatcher thread\n");
+		free(workers);
+		queue_free(&ps.conv_queue);
+		queue_free(&ps.write_queue);
+		pthread_mutex_destroy(&ps.read_mutex);
+		pthread_mutex_destroy(&ps.write_mutex);
+		return;
+	}
 	for (size_t i = 0; i < n_workers; i++) {
 		pthread_create(&workers[i].thread, NULL, worker_thread, &workers[i]);
 	}
@@ -226,13 +263,13 @@ void pipeline_run(char **input_paths, char **output_paths, size_t count,
 	queue_stop(&ps.conv_queue);
 	queue_stop(&ps.write_queue);
 	for (size_t i = 0; i < n_workers; i++) {
-		workers[i].running = 0;
+		atomic_store(&workers[i].running, 0);
 	}
 	for (size_t i = 0; i < n_workers; i++) {
 		pthread_join(workers[i].thread, NULL);
 	}
 
-	disp.running = 0;
+	atomic_store(&disp.running, 0);
 	pthread_join(disp.thread, NULL);
 
 	for (size_t i = 0; i < n_workers; i++) {
