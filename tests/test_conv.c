@@ -6,11 +6,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 #include <cmocka.h>
 
 #include "conv.h"
 #include "filters.h"
+#include "imgio.h"
+#include "pipeline.h"
 #include "stb_image.h"
 
 static Image *make_img(size_t w, size_t h, int ch, uint8_t fill) {
@@ -264,17 +267,69 @@ static void test_parallel_all_filters_deterministic(void **state) {
 	}
 }
 
+static void test_pipeline_correctness(void **state) {
+	(void)state;
+
+	const size_t n_files = 5;
+	const size_t worker_counts[] = {3, 4, 8};
+	const size_t n_workers_tests = sizeof(worker_counts) / sizeof(worker_counts[0]);
+
+	struct Filter filter = filter_gaussian5();
+	ParallelStrategy strategy = STRATEGY_BY_ROWS;
+
+	char *in_paths[n_files];
+	char *out_paths[n_files];
+	Image *refs[n_files];
+
+	for (size_t i = 0; i < n_files; i++) {
+		Image *src = rand_img(64 + i * 16, 48 + i * 16, 3, (unsigned)(i * 777 + 13));
+		Image *ref = make_img(src->width, src->height, src->channels, 0);
+		convolve_sequential(src, ref, &filter);
+		refs[i] = ref;
+		char buf[64];
+		snprintf(buf, sizeof(buf), "/tmp/pipeline_test_in_%zu.bmp", i);
+		in_paths[i] = malloc(strlen(buf) + 1);
+		if (in_paths[i]) strcpy(in_paths[i], buf);
+
+		imgio_save(in_paths[i], src);
+
+		snprintf(buf, sizeof(buf), "/tmp/pipeline_test_out_%zu.bmp", i);
+		out_paths[i] = malloc(strlen(buf) + 1);
+		if (out_paths[i]) strcpy(out_paths[i], buf);
+		free_img(src);
+	}
+
+	for (size_t w = 0; w < n_workers_tests; w++) {
+		fprintf(stderr, "[TEST] Pipeline correctness with %zu workers...\n", worker_counts[w]);
+
+		pipeline_run(in_paths, out_paths, n_files, &filter, strategy, worker_counts[w]);
+
+		for (size_t i = 0; i < n_files; i++) {
+			Image *out = make_img(refs[i]->width, refs[i]->height, refs[i]->channels, 0);
+			assert_true(imgio_load(out_paths[i], out));
+			assert_true(img_equal(refs[i], out));
+			free_img(out);
+		}
+	}
+	for (size_t i = 0; i < n_files; i++) {
+		unlink(in_paths[i]);
+		unlink(out_paths[i]);
+		free(in_paths[i]);
+		free(out_paths[i]);
+		free_img(refs[i]);
+	}
+}
+
 int main(void) {
-	const struct CMUnitTest tests[] = {
-		cmocka_unit_test(test_tiny_manual_calc),
-		cmocka_unit_test(test_property_identity),
-		cmocka_unit_test(test_property_zero_factor),
-		cmocka_unit_test(test_property_composition),
-		cmocka_unit_test(test_property_shift_inverse),
-		cmocka_unit_test(test_property_zero_padding),
-		cmocka_unit_test(test_property_various_sizes),
-		cmocka_unit_test(test_parallel_vs_sequential),
-		cmocka_unit_test(test_parallel_all_filters_deterministic),
-	};
+	const struct CMUnitTest tests[] = {cmocka_unit_test(test_tiny_manual_calc),
+									   cmocka_unit_test(test_property_identity),
+									   cmocka_unit_test(test_property_zero_factor),
+									   cmocka_unit_test(test_property_composition),
+									   cmocka_unit_test(test_property_shift_inverse),
+									   cmocka_unit_test(test_property_zero_padding),
+									   cmocka_unit_test(test_property_various_sizes),
+									   cmocka_unit_test(test_parallel_vs_sequential),
+									   cmocka_unit_test(test_parallel_all_filters_deterministic),
+									   cmocka_unit_test(test_pipeline_correctness)};
 	return cmocka_run_group_tests(tests, NULL, NULL);
 }
