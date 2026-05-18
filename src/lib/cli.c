@@ -195,8 +195,6 @@ static int parse_pipeline(int argc, char *argv[], CliPipelineConfig *cfg) {
 	return 1;
 }
 
-/* ── public entry point ──────────────────────────────────────────────────── */
-
 int cli_parse(int argc, char *argv[], CliArgs *out) {
 	for (int i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--pipeline") == 0) {
