@@ -281,5 +281,5 @@ void pipeline_run(char **input_paths, char **output_paths, size_t count,
 	pthread_mutex_destroy(&ps.read_mutex);
 	pthread_mutex_destroy(&ps.write_mutex);
 
-	printf("done: %zu/%zu\n", ps.files_written, count);
+	fprintf(stderr, "done: %zu/%zu\n", ps.files_written, count);
 }
