@@ -63,10 +63,10 @@ Batch processing:
 
 ## Testing
 
-Tests verify convolution correctness using property-based checks (identity, composition, padding, boundary wrapping, etc.).  
-Additionally, an integration test runs the pipeline on multiple images and **compares every output against the standard sequential mode** to guarantee bitwise identical results regardless of worker count or dynamic role switching.
+Tests verify convolution correctness using property-based checks (identity, composition, padding, boundary wrapping).  
+Additionally, test runs the pipeline on multiple images and **compares every output against the standard sequential mode** to guarantee bitwise identical results regardless of worker count or dynamic role switching.
 
 ## Performance Analysis
 
-- **Task 1 (Single Image & Strategies):** See [benchmarks/parallel_conv_bench.md](benchmarks/parallel_conv_bench.md) for thread scaling and strategy comparison.
+- **Task 2 (Single Image & Strategies):** See [benchmarks/parallel_conv_bench.md](benchmarks/parallel_conv_bench.md) for thread scaling and strategy comparison.
 - **Task 3 (Pipeline & Batch Processing):** See [benchmarks/pipeline_conv_bench.md](benchmarks/pipeline_conv_bench.md) for worker scaling, batch size analysis, and dynamic balancing results.
