@@ -36,7 +36,7 @@ void cli_print_pipeline_help(const char *prog) {
 		   "  --filter <name>    Filter name (same set as single-image mode)\n"
 		   "  --strategy <name>  Convolution strategy used inside each worker\n"
 		   "                     (default: rows)\n"
-		   "  --workers <N>      Total worker threads (default: 4, minimum: 1)\n"
+		   "  --workers <N>      Total worker threads (default: 4, minimum: 3)\n"
 		   "  -h, --help         Show this help\n"
 		   "\n"
 		   "Paths must be given as consecutive input/output pairs.\n"
